@@ -95,6 +95,8 @@ python bot.py
 ```
 +help                     → liste des commandes
 +status                   → état de la protection
++config                   → afficher toute la config
++config help              → aide complète sur +config
 +warn @user il spam
 +mute @user 600 raison    → mute 10 min
 +unmute @user
@@ -108,6 +110,70 @@ python bot.py
 +slowmode 5               → mode lent 5s
 +setlog #mod-logs
 ```
+
+### Configuration en direct depuis Discord
+
+Toute la config peut être modifiée sans toucher aux fichiers, via `+config` :
+
+```
++config                              → vue d'ensemble
++config help                         → liste complète des sous-commandes
+
+# Anti-spam
++config antispam on                  → activer / désactiver
++config antispam max 6               → max messages
++config antispam interval 5          → intervalle en secondes
++config antispam punish mute         → mute | kick | ban
++config antispam duration 600        → durée du mute auto
+
+# Anti-raid
++config antiraid on
++config antiraid maxjoins 5
++config antiraid interval 10
++config antiraid lockdown 300
++config antiraid newaccount 7        → kick comptes < 7 jours
+
+# Anti-liens
++config antilinks on
++config antilinks invites on         → bloquer discord.gg
++config antilinks alllinks off       → bloquer tous les liens
++config antilinks whitelist add youtube.com
++config antilinks whitelist remove tenor.com
++config antilinks whitelist list
+
+# Anti-mentions
++config antimentions on
++config antimentions max 5
++config antimentions everyone on
+
+# Badwords
++config badwords on
++config badwords add motinterdit     → (le message est supprimé)
++config badwords remove motinterdit
++config badwords list                → envoyé en DM
++config badwords clear               → vider la liste
+
+# Auto-mod escalade (nb de warns)
++config automod mute 3               → mute auto à 3 warns
++config automod kick 5
++config automod ban 7
+
+# Rôles immunisés
++config immune add Admin
++config immune remove Modo
++config immune list
+
+# Divers
++config reset                        → restaure la config par défaut
+```
+
+Toutes les modifications sont **sauvegardées automatiquement** dans `config.json`.
+
+> ⚠️ **Note importante hébergement Render** : le système de fichiers de Render est **éphémère**. Les modifications faites via `+config` ou `+warn` sont sauvegardées sur disque mais **seront perdues à chaque redéploiement / redémarrage** du service.  
+> Solutions pour de la persistance permanente :
+> - **Render Disk** (payant, $1/mois pour 1GB) : dans le dashboard Render → Disks → ajoute un disque monté sur le dossier du bot
+> - Committer manuellement les changements de `config.json` dans ton repo GitHub
+> - Migrer vers une base de données externe (MongoDB Atlas gratuit, SQLite sur disque persistant, etc.)
 
 Le bot :
 - Crée automatiquement un rôle `Muted` avec les bonnes permissions
