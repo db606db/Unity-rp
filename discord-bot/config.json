@@ -1,0 +1,38 @@
+{
+  "antispam": {
+    "enabled": true,
+    "max_messages": 5,
+    "interval_seconds": 5,
+    "punishment": "mute",
+    "mute_duration_seconds": 300
+  },
+  "antiraid": {
+    "enabled": true,
+    "max_joins": 5,
+    "interval_seconds": 10,
+    "action": "lockdown",
+    "lockdown_duration_seconds": 300,
+    "kick_new_accounts_days": 7
+  },
+  "antilinks": {
+    "enabled": true,
+    "block_invites": true,
+    "block_all_links": false,
+    "whitelist_domains": ["youtube.com", "youtu.be", "tenor.com", "giphy.com"]
+  },
+  "antimentions": {
+    "enabled": true,
+    "max_mentions": 5,
+    "block_everyone_here": true
+  },
+  "badwords": {
+    "enabled": true,
+    "words": ["motinterdit1", "motinterdit2", "insulte1"]
+  },
+  "automod": {
+    "warn_threshold_mute": 3,
+    "warn_threshold_kick": 5,
+    "warn_threshold_ban": 7
+  },
+  "immune_role_names": ["Admin", "Modo", "Moderator"]
+}
