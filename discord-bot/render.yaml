@@ -1,0 +1,18 @@
+services:
+  - type: worker
+    name: discord-protection-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: PREFIX
+        value: "+"
+      - key: MOD_LOG_CHANNEL_ID
+        value: "0"
+      - key: MUTE_ROLE_NAME
+        value: Muted
+      - key: PYTHON_VERSION
+        value: 3.11.9

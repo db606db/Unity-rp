@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 from dotenv import load_dotenv
 
 # ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ BASE_DIR = Path(__file__).parent
 load_dotenv(BASE_DIR / ".env")
 
 TOKEN = os.environ.get("DISCORD_TOKEN")
-PREFIX = os.environ.get("PREFIX", "!")
+PREFIX = os.environ.get("PREFIX", "+")
 MOD_LOG_CHANNEL_ID = int(os.environ.get("MOD_LOG_CHANNEL_ID", "0") or 0)
 MUTE_ROLE_NAME = os.environ.get("MUTE_ROLE_NAME", "Muted")
 
@@ -256,16 +256,48 @@ async def punish_ban(member: discord.Member, reason: str):
 
 
 # ---------------------------------------------------------------------------
+# Statut d'activité rotatif
+# ---------------------------------------------------------------------------
+STATUSES = [
+    (discord.ActivityType.watching, "veiller sur le serveur"),
+    (discord.ActivityType.playing, "protéger vos salons"),
+    (discord.ActivityType.watching, "les raids venir"),
+    (discord.ActivityType.listening, "les alertes anti-spam"),
+    (discord.ActivityType.watching, "chaque message suspect"),
+    (discord.ActivityType.playing, "au bouclier du serveur"),
+    (discord.ActivityType.watching, "les intrus au loin"),
+    (discord.ActivityType.competing, "la guerre contre les bots"),
+    (discord.ActivityType.watching, "H24 - jamais je dors"),
+    (discord.ActivityType.playing, "+help pour les commandes"),
+    (discord.ActivityType.watching, "vos arrières"),
+    (discord.ActivityType.listening, "au silence des trolls"),
+]
+
+_status_index = 0
+
+
+@tasks.loop(seconds=45)
+async def rotate_status():
+    global _status_index
+    activity_type, name = STATUSES[_status_index % len(STATUSES)]
+    _status_index += 1
+    try:
+        await bot.change_presence(
+            status=discord.Status.online,
+            activity=discord.Activity(type=activity_type, name=name),
+        )
+    except Exception as e:  # noqa: BLE001
+        log.warning("Impossible de changer le statut: %s", e)
+
+
+# ---------------------------------------------------------------------------
 # Events
 # ---------------------------------------------------------------------------
 @bot.event
 async def on_ready():
     log.info("Bot connecté en tant que %s (id=%s)", bot.user, bot.user.id)
-    await bot.change_presence(
-        activity=discord.Activity(
-            type=discord.ActivityType.watching, name="votre serveur | !help"
-        )
-    )
+    if not rotate_status.is_running():
+        rotate_status.start()
 
 
 @bot.event

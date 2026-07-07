@@ -1,6 +1,6 @@
 # Bot Discord de Protection
 
-Bot Discord complet **anti-raid / anti-spam / auto-modération** — code source à héberger toi-même.
+Bot Discord complet **anti-raid / anti-spam / auto-modération** — code source à héberger sur **Render** (ou ailleurs).
 
 ## Fonctionnalités
 
@@ -11,43 +11,76 @@ Bot Discord complet **anti-raid / anti-spam / auto-modération** — code source
 - **Filtre de mots interdits** (badwords) configurable
 - **Auto-modération escaladée** : warn → mute → kick → ban (seuils configurables)
 - **Logs de modération** dans un salon dédié
-- **Commandes manuelles** : `!ban`, `!kick`, `!mute`, `!unmute`, `!warn`, `!warns`, `!unwarn`, `!clear`, `!lockdown`, `!unlock`, `!slowmode`, `!setlog`, `!status`, `!help`
+- **Statut d'activité rotatif** (change toutes les 45 secondes — 12 messages créatifs)
+- **Commandes manuelles** : `+ban`, `+kick`, `+mute`, `+unmute`, `+warn`, `+warns`, `+unwarn`, `+clear`, `+lockdown`, `+unlock`, `+slowmode`, `+setlog`, `+status`, `+help`
 - Rôles / admins **immunisés** de l'auto-modération
+
+**Préfixe par défaut : `+`**
 
 ---
 
-## Installation
+## 🚀 Déploiement sur Render (recommandé, gratuit 24/7)
 
-### 1. Prérequis
-- Python **3.10+**
-- Un bot Discord créé sur https://discord.com/developers/applications
-- Activer les **Privileged Gateway Intents** :
+### 1. Préparer ton bot Discord
+- Va sur https://discord.com/developers/applications → ton app → **Bot**
+- Active ces **Privileged Gateway Intents** :
   - ✅ `SERVER MEMBERS INTENT`
   - ✅ `MESSAGE CONTENT INTENT`
+- Copie ton **token** (bouton `Reset Token`)
 
-### 2. Installer les dépendances
+### 2. Pousser le code sur GitHub
+- Crée un repo GitHub (privé de préférence)
+- Push le contenu du dossier `discord-bot/` dedans
+
+### 3. Créer le service sur Render
+1. Va sur https://render.com et connecte ton compte GitHub
+2. Clique **New +** → **Background Worker**
+3. Sélectionne ton repo
+4. Configure :
+   - **Name** : `discord-protection-bot`
+   - **Runtime** : `Python 3`
+   - **Build Command** : `pip install -r requirements.txt`
+   - **Start Command** : `python bot.py`
+   - **Instance Type** : `Free`
+5. **Environment Variables** (bouton "Advanced") :
+   - `DISCORD_TOKEN` = *ton token*
+   - `PREFIX` = `+`
+   - `MOD_LOG_CHANNEL_ID` = `0` (ou l'ID de ton salon logs)
+   - `MUTE_ROLE_NAME` = `Muted`
+6. Clique **Create Background Worker**
+
+Render détectera automatiquement le fichier `render.yaml` si tu préfères l'auto-config.
+
+### 4. Vérifier
+Dans l'onglet **Logs** de Render, tu dois voir :
+```
+Bot connecté en tant que TonBot#1234
+```
+
+### 5. Inviter le bot sur ton serveur
+Dans le Discord Developer Portal → **OAuth2 → URL Generator** :
+- Scopes : `bot`
+- Permissions : `Administrator` (recommandé) OU :  
+  Manage Messages, Kick Members, Ban Members, Manage Roles, Manage Channels, View Channels, Send Messages, Read Message History
+
+Colle l'URL générée dans ton navigateur → invite le bot.
+
+⚠️ **Note Render Free** : le worker gratuit s'arrête après **90 jours d'inactivité de compte** ; ping ton dashboard Render de temps en temps, ou passe en payant ($7/mois) pour du vrai 24/7 illimité.
+
+---
+
+## Développement local
 
 ```bash
 cd discord-bot
 pip install -r requirements.txt
+cp .env.example .env    # puis colle ton token dans .env
+python bot.py
 ```
 
-### 3. Configurer
+---
 
-```bash
-cp .env.example .env
-```
-
-Édite `.env` et colle ton token :
-
-```
-DISCORD_TOKEN=ton_token_ici
-PREFIX=!
-MOD_LOG_CHANNEL_ID=0        # (optionnel) ID du salon de logs
-MUTE_ROLE_NAME=Muted
-```
-
-### 4. (Optionnel) Personnaliser `config.json`
+## Configuration (`config.json`)
 
 Édite `config.json` pour :
 - Ajuster les seuils anti-spam / anti-raid
@@ -55,43 +88,32 @@ MUTE_ROLE_NAME=Muted
 - Définir les rôles immunisés dans `immune_role_names` (ex: `["Admin", "Modo"]`)
 - Activer / désactiver chaque module
 
-### 5. Inviter le bot
-
-Génère un lien d'invitation dans l'onglet **OAuth2 → URL Generator** avec :
-- Scopes : `bot`
-- Permissions : `Administrator` (recommandé) OU :
-  - Manage Messages, Kick Members, Ban Members, Manage Roles, Manage Channels, View Channels, Send Messages, Read Message History
-
-### 6. Lancer le bot
-
-```bash
-python bot.py
-```
-
-Le bot doit afficher :
-```
-Bot connecté en tant que MonBot#1234
-```
-
 ---
 
-## Utilisation
-
-Une fois en ligne, tape dans un salon :
+## Utilisation (commandes)
 
 ```
-!help          → liste des commandes
-!status        → état de la protection
-!warn @user il spam
-!mute @user 600 raison
-!clear 50
-!lockdown 300  → verrouille tout le serveur 5 min
++help                     → liste des commandes
++status                   → état de la protection
++warn @user il spam
++mute @user 600 raison    → mute 10 min
++unmute @user
++kick @user raison
++ban @user raison
++warns @user              → historique des warns
++unwarn @user             → reset warns
++clear 50                 → purge 50 messages
++lockdown 300             → verrouille tout le serveur 5 min
++unlock
++slowmode 5               → mode lent 5s
++setlog #mod-logs
 ```
 
-Le bot va :
-- Créer automatiquement un rôle `Muted` avec les bonnes permissions
-- Logger toutes les actions dans le salon `mod-logs` (ou celui défini par `!setlog`)
-- Appliquer l'escalade automatique quand un membre accumule des warns
+Le bot :
+- Crée automatiquement un rôle `Muted` avec les bonnes permissions
+- Log toutes les actions dans le salon `mod-logs` (ou celui défini par `+setlog`)
+- Applique l'escalade automatique quand un membre accumule des warns
+- Change son statut d'activité toutes les 45s (12 messages qui tournent)
 
 ---
 
@@ -102,21 +124,21 @@ discord-bot/
 ├── bot.py              # Code principal
 ├── config.json         # Réglages modules (seuils, badwords, etc.)
 ├── warns.json          # Stockage des warns (auto-généré)
-├── requirements.txt
+├── requirements.txt    # Dépendances Python
+├── runtime.txt         # Version Python pour Render
+├── render.yaml         # Config déploiement Render
+├── Procfile            # Alternative Heroku/Railway
 ├── .env.example
-└── .env                # (à créer, non commité)
+├── .gitignore
+└── .env                # (à créer localement, non commité)
 ```
 
 ---
 
-## Hébergement 24/7
+## Autres hébergeurs
 
-Options gratuites/payantes pour laisser le bot en ligne :
-- **Railway.app** / **Render.com** / **Fly.io** (worker Python)
-- **VPS** (OVH, Hetzner, Contabo) + `systemd` ou `pm2` avec `python bot.py`
-- **Replit** (moins recommandé pour un bot 24/7)
-
-Exemple `systemd` (`/etc/systemd/system/discord-bot.service`) :
+- **Railway** / **Fly.io** : `Procfile` déjà fourni, marche direct
+- **VPS** avec `systemd` :
 
 ```ini
 [Unit]
@@ -133,14 +155,11 @@ User=ubuntu
 WantedBy=multi-user.target
 ```
 
-```bash
-sudo systemctl enable --now discord-bot
-```
-
 ---
 
-## Notes de sécurité
+## Sécurité
 
-- **Ne partage jamais** ton token, ne le pousse pas sur GitHub (le `.env` est déjà exclu).
-- Le rôle du bot doit être **au-dessus** des rôles à modérer (sinon il ne pourra ni kick ni ban).
-- Le stockage des warns est local (`warns.json`). Pour du multi-serveur avec persistance forte, tu peux migrer vers SQLite ou MongoDB.
+- **Ne partage jamais** ton token, ne le commit pas (le `.gitignore` protège déjà `.env`)
+- Sur Render, le token est stocké dans les **Environment Variables** (chiffré)
+- Le rôle du bot doit être **au-dessus** des rôles à modérer
+- Pour multi-serveur avec persistance forte des warns, migre vers SQLite / MongoDB
