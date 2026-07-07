@@ -743,11 +743,35 @@ def _parse_bool(value: str) -> bool | None:
 async def _confirm(ctx, msg: str):
     save_config()
     embed = discord.Embed(
-        title="Configuration mise à jour",
+        title="✅ Configuration mise à jour",
         description=msg,
-        color=discord.Colour.green(),
+        color=discord.Colour.from_rgb(46, 204, 113),
+        timestamp=datetime.now(timezone.utc),
+    )
+    embed.set_footer(text=f"Modifié par {ctx.author}", icon_url=ctx.author.display_avatar.url)
+    await ctx.send(embed=embed)
+
+
+async def _error(ctx, msg: str):
+    embed = discord.Embed(
+        title="❌ Erreur",
+        description=msg,
+        color=discord.Colour.from_rgb(231, 76, 60),
     )
     await ctx.send(embed=embed)
+
+
+async def _info(ctx, title: str, description: str, color: discord.Colour | None = None):
+    embed = discord.Embed(
+        title=title,
+        description=description,
+        color=color or discord.Colour.from_rgb(52, 152, 219),
+    )
+    await ctx.send(embed=embed)
+
+
+def _state_badge(enabled: bool) -> str:
+    return "🟢 **ACTIVÉ**" if enabled else "🔴 **DÉSACTIVÉ**"
 
 
 @bot.group(name="config", invoke_without_command=True)
@@ -757,85 +781,82 @@ async def cmd_config(ctx):
     c = CONFIG
     p = PREFIX
     embed = discord.Embed(
-        title="Configuration du bot",
-        color=discord.Colour.blurple(),
-        description=f"Utilise `{p}config <module> <option> <valeur>` pour modifier.",
+        title="⚙️  Configuration du bot de protection",
+        color=discord.Colour.from_rgb(88, 101, 242),
+        description=(
+            f"Vue d'ensemble de tous les modules.\n"
+            f"Utilise `{p}config help` pour voir toutes les options modifiables."
+        ),
+        timestamp=datetime.now(timezone.utc),
     )
     embed.add_field(
-        name="Anti-spam",
+        name="🛡️  Anti-spam",
         value=(
-            f"état: **{'ON' if c['antispam']['enabled'] else 'OFF'}**\n"
-            f"max_messages: `{c['antispam']['max_messages']}`\n"
-            f"interval: `{c['antispam']['interval_seconds']}s`\n"
-            f"punition: `{c['antispam']['punishment']}`\n"
-            f"mute_duration: `{c['antispam']['mute_duration_seconds']}s`"
+            f"{_state_badge(c['antispam']['enabled'])}\n"
+            f"› Messages max : `{c['antispam']['max_messages']}`\n"
+            f"› Intervalle : `{c['antispam']['interval_seconds']}s`\n"
+            f"› Punition : `{c['antispam']['punishment']}`\n"
+            f"› Durée mute : `{c['antispam']['mute_duration_seconds']}s`"
         ),
         inline=True,
     )
     embed.add_field(
-        name="Anti-raid",
+        name="🚨  Anti-raid",
         value=(
-            f"état: **{'ON' if c['antiraid']['enabled'] else 'OFF'}**\n"
-            f"max_joins: `{c['antiraid']['max_joins']}`\n"
-            f"interval: `{c['antiraid']['interval_seconds']}s`\n"
-            f"lockdown: `{c['antiraid']['lockdown_duration_seconds']}s`\n"
-            f"kick_new_accounts: `{c['antiraid']['kick_new_accounts_days']}j`"
+            f"{_state_badge(c['antiraid']['enabled'])}\n"
+            f"› Joins max : `{c['antiraid']['max_joins']}`\n"
+            f"› Intervalle : `{c['antiraid']['interval_seconds']}s`\n"
+            f"› Lockdown : `{c['antiraid']['lockdown_duration_seconds']}s`\n"
+            f"› Comptes récents : `< {c['antiraid']['kick_new_accounts_days']}j`"
+        ),
+        inline=True,
+    )
+    embed.add_field(name="\u200b", value="\u200b", inline=True)  # spacer
+    embed.add_field(
+        name="🔗  Anti-liens",
+        value=(
+            f"{_state_badge(c['antilinks']['enabled'])}\n"
+            f"› Invitations : `{'🚫 bloquées' if c['antilinks']['block_invites'] else '✅ autorisées'}`\n"
+            f"› Tous liens : `{'🚫 bloqués' if c['antilinks']['block_all_links'] else '✅ autorisés'}`\n"
+            f"› Whitelist : `{len(c['antilinks']['whitelist_domains'])}` domaines"
         ),
         inline=True,
     )
     embed.add_field(
-        name="Anti-liens",
+        name="📢  Anti-mentions",
         value=(
-            f"état: **{'ON' if c['antilinks']['enabled'] else 'OFF'}**\n"
-            f"block_invites: `{c['antilinks']['block_invites']}`\n"
-            f"block_all_links: `{c['antilinks']['block_all_links']}`\n"
-            f"whitelist: `{len(c['antilinks']['whitelist_domains'])}` domaines"
+            f"{_state_badge(c['antimentions']['enabled'])}\n"
+            f"› Mentions max : `{c['antimentions']['max_mentions']}`\n"
+            f"› @everyone/@here : `{'🚫 bloqués' if c['antimentions']['block_everyone_here'] else '✅ autorisés'}`"
+        ),
+        inline=True,
+    )
+    embed.add_field(name="\u200b", value="\u200b", inline=True)  # spacer
+    embed.add_field(
+        name="🤬  Badwords",
+        value=(
+            f"{_state_badge(c['badwords']['enabled'])}\n"
+            f"› Mots filtrés : `{len(c['badwords']['words'])}`"
         ),
         inline=True,
     )
     embed.add_field(
-        name="Anti-mentions",
+        name="⚖️  Auto-mod (escalade)",
         value=(
-            f"état: **{'ON' if c['antimentions']['enabled'] else 'OFF'}**\n"
-            f"max_mentions: `{c['antimentions']['max_mentions']}`\n"
-            f"@everyone/@here: `{c['antimentions']['block_everyone_here']}`"
+            f"› Mute à : `{c['automod']['warn_threshold_mute']}` warns\n"
+            f"› Kick à : `{c['automod']['warn_threshold_kick']}` warns\n"
+            f"› Ban à : `{c['automod']['warn_threshold_ban']}` warns"
         ),
         inline=True,
     )
-    embed.add_field(
-        name="Badwords",
-        value=(
-            f"état: **{'ON' if c['badwords']['enabled'] else 'OFF'}**\n"
-            f"mots filtrés: `{len(c['badwords']['words'])}`"
-        ),
-        inline=True,
-    )
-    embed.add_field(
-        name="Auto-mod escalade",
-        value=(
-            f"mute à: `{c['automod']['warn_threshold_mute']}` warns\n"
-            f"kick à: `{c['automod']['warn_threshold_kick']}` warns\n"
-            f"ban à: `{c['automod']['warn_threshold_ban']}` warns"
-        ),
-        inline=True,
-    )
+    embed.add_field(name="\u200b", value="\u200b", inline=True)  # spacer
     immune = c.get("immune_role_names", [])
     embed.add_field(
-        name="Rôles immunisés",
-        value=", ".join(f"`{r}`" for r in immune) if immune else "*aucun*",
+        name="🛡️  Rôles immunisés",
+        value=" ".join(f"`{r}`" for r in immune) if immune else "*aucun*",
         inline=False,
     )
-    embed.add_field(
-        name="Sous-commandes",
-        value=(
-            f"`{p}config help` — voir toutes les sous-commandes\n"
-            f"`{p}config antispam ...` `{p}config antiraid ...`\n"
-            f"`{p}config antilinks ...` `{p}config antimentions ...`\n"
-            f"`{p}config badwords ...` `{p}config automod ...`\n"
-            f"`{p}config immune ...` `{p}config reset`"
-        ),
-        inline=False,
-    )
+    embed.set_footer(text=f"Préfixe : {p}  •  {p}config help pour toutes les options")
     await ctx.send(embed=embed)
 
 
@@ -843,12 +864,12 @@ async def cmd_config(ctx):
 async def config_help(ctx):
     p = PREFIX
     embed = discord.Embed(
-        title="Aide - commande config",
-        color=discord.Colour.blurple(),
-        description="Toutes les sous-commandes de configuration.",
+        title="📖  Aide - toutes les options de configuration",
+        color=discord.Colour.from_rgb(88, 101, 242),
+        description=f"Préfixe : `{p}` — sépare les arguments avec des espaces.",
     )
     embed.add_field(
-        name="Anti-spam",
+        name="🛡️  Anti-spam",
         value=(
             f"`{p}config antispam on|off`\n"
             f"`{p}config antispam max <n>` — messages max\n"
@@ -859,7 +880,7 @@ async def config_help(ctx):
         inline=False,
     )
     embed.add_field(
-        name="Anti-raid",
+        name="🚨  Anti-raid",
         value=(
             f"`{p}config antiraid on|off`\n"
             f"`{p}config antiraid maxjoins <n>`\n"
@@ -870,7 +891,7 @@ async def config_help(ctx):
         inline=False,
     )
     embed.add_field(
-        name="Anti-liens",
+        name="🔗  Anti-liens",
         value=(
             f"`{p}config antilinks on|off`\n"
             f"`{p}config antilinks invites on|off`\n"
@@ -882,7 +903,7 @@ async def config_help(ctx):
         inline=False,
     )
     embed.add_field(
-        name="Anti-mentions",
+        name="📢  Anti-mentions",
         value=(
             f"`{p}config antimentions on|off`\n"
             f"`{p}config antimentions max <n>`\n"
@@ -891,27 +912,27 @@ async def config_help(ctx):
         inline=False,
     )
     embed.add_field(
-        name="Badwords",
+        name="🤬  Badwords",
         value=(
             f"`{p}config badwords on|off`\n"
-            f"`{p}config badwords add <mot>`\n"
+            f"`{p}config badwords add <mot>` (message auto-supprimé)\n"
             f"`{p}config badwords remove <mot>`\n"
-            f"`{p}config badwords list`\n"
-            f"`{p}config badwords clear` — vider la liste"
+            f"`{p}config badwords list` (envoyé en DM)\n"
+            f"`{p}config badwords clear`"
         ),
         inline=False,
     )
     embed.add_field(
-        name="Auto-mod (escalade warns)",
+        name="⚖️  Auto-mod (escalade)",
         value=(
-            f"`{p}config automod mute <n>` — warns pour mute auto\n"
+            f"`{p}config automod mute <n>` — mute à N warns\n"
             f"`{p}config automod kick <n>`\n"
             f"`{p}config automod ban <n>`"
         ),
         inline=False,
     )
     embed.add_field(
-        name="Rôles immunisés",
+        name="🛡️  Rôles immunisés",
         value=(
             f"`{p}config immune add <rôle>`\n"
             f"`{p}config immune remove <rôle>`\n"
@@ -920,10 +941,11 @@ async def config_help(ctx):
         inline=False,
     )
     embed.add_field(
-        name="Divers",
+        name="🔄  Divers",
         value=f"`{p}config reset` — restaure la config par défaut",
         inline=False,
     )
+    embed.set_footer(text="Toutes les modifications sont sauvegardées automatiquement")
     await ctx.send(embed=embed)
 
 
@@ -931,111 +953,149 @@ async def config_help(ctx):
 @cmd_config.group(name="antispam", invoke_without_command=True)
 async def cfg_antispam(ctx, state: str = None):
     if state is None:
-        return await ctx.send(f"État: {CONFIG['antispam']}")
+        c = CONFIG["antispam"]
+        return await _info(
+            ctx,
+            "🛡️  Anti-spam",
+            f"{_state_badge(c['enabled'])}\n"
+            f"› Messages max : `{c['max_messages']}`\n"
+            f"› Intervalle : `{c['interval_seconds']}s`\n"
+            f"› Punition : `{c['punishment']}`\n"
+            f"› Durée mute : `{c['mute_duration_seconds']}s`",
+        )
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antispam"]["enabled"] = b
-    await _confirm(ctx, f"Anti-spam **{'activé' if b else 'désactivé'}**.")
+    await _confirm(ctx, f"Anti-spam {_state_badge(b)}")
 
 
 @cfg_antispam.command(name="max")
 async def cfg_antispam_max(ctx, n: int):
     CONFIG["antispam"]["max_messages"] = max(2, n)
-    await _confirm(ctx, f"Anti-spam: max_messages = **{CONFIG['antispam']['max_messages']}**")
+    await _confirm(ctx, f"Anti-spam — messages max : **`{CONFIG['antispam']['max_messages']}`**")
 
 
 @cfg_antispam.command(name="interval")
 async def cfg_antispam_interval(ctx, sec: int):
     CONFIG["antispam"]["interval_seconds"] = max(1, sec)
-    await _confirm(ctx, f"Anti-spam: interval = **{CONFIG['antispam']['interval_seconds']}s**")
+    await _confirm(ctx, f"Anti-spam — intervalle : **`{CONFIG['antispam']['interval_seconds']}s`**")
 
 
 @cfg_antispam.command(name="punish")
 async def cfg_antispam_punish(ctx, action: str):
     action = action.lower()
     if action not in ("mute", "kick", "ban"):
-        return await ctx.send("Action invalide: mute | kick | ban")
+        return await _error(ctx, "Action invalide. Choix : `mute`, `kick` ou `ban`.")
     CONFIG["antispam"]["punishment"] = action
-    await _confirm(ctx, f"Anti-spam: punition = **{action}**")
+    await _confirm(ctx, f"Anti-spam — punition : **`{action}`**")
 
 
 @cfg_antispam.command(name="duration")
 async def cfg_antispam_duration(ctx, sec: int):
     CONFIG["antispam"]["mute_duration_seconds"] = max(10, sec)
-    await _confirm(ctx, f"Anti-spam: mute_duration = **{CONFIG['antispam']['mute_duration_seconds']}s**")
+    await _confirm(ctx, f"Anti-spam — durée du mute : **`{CONFIG['antispam']['mute_duration_seconds']}s`**")
 
 
 # ---------- Anti-raid ----------
 @cmd_config.group(name="antiraid", invoke_without_command=True)
 async def cfg_antiraid(ctx, state: str = None):
     if state is None:
-        return await ctx.send(f"État: {CONFIG['antiraid']}")
+        c = CONFIG["antiraid"]
+        return await _info(
+            ctx,
+            "🚨  Anti-raid",
+            f"{_state_badge(c['enabled'])}\n"
+            f"› Joins max : `{c['max_joins']}`\n"
+            f"› Intervalle : `{c['interval_seconds']}s`\n"
+            f"› Durée lockdown : `{c['lockdown_duration_seconds']}s`\n"
+            f"› Comptes récents : `< {c['kick_new_accounts_days']}j`",
+        )
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antiraid"]["enabled"] = b
-    await _confirm(ctx, f"Anti-raid **{'activé' if b else 'désactivé'}**.")
+    await _confirm(ctx, f"Anti-raid {_state_badge(b)}")
 
 
 @cfg_antiraid.command(name="maxjoins")
 async def cfg_antiraid_maxjoins(ctx, n: int):
     CONFIG["antiraid"]["max_joins"] = max(2, n)
-    await _confirm(ctx, f"Anti-raid: max_joins = **{CONFIG['antiraid']['max_joins']}**")
+    await _confirm(ctx, f"Anti-raid — joins max : **`{CONFIG['antiraid']['max_joins']}`**")
 
 
 @cfg_antiraid.command(name="interval")
 async def cfg_antiraid_interval(ctx, sec: int):
     CONFIG["antiraid"]["interval_seconds"] = max(1, sec)
-    await _confirm(ctx, f"Anti-raid: interval = **{CONFIG['antiraid']['interval_seconds']}s**")
+    await _confirm(ctx, f"Anti-raid — intervalle : **`{CONFIG['antiraid']['interval_seconds']}s`**")
 
 
 @cfg_antiraid.command(name="lockdown")
 async def cfg_antiraid_lockdown(ctx, sec: int):
     CONFIG["antiraid"]["lockdown_duration_seconds"] = max(30, sec)
-    await _confirm(ctx, f"Anti-raid: lockdown = **{CONFIG['antiraid']['lockdown_duration_seconds']}s**")
+    await _confirm(ctx, f"Anti-raid — durée lockdown : **`{CONFIG['antiraid']['lockdown_duration_seconds']}s`**")
 
 
 @cfg_antiraid.command(name="newaccount")
 async def cfg_antiraid_newaccount(ctx, days: int):
     CONFIG["antiraid"]["kick_new_accounts_days"] = max(0, days)
-    await _confirm(ctx, f"Anti-raid: kick comptes < **{CONFIG['antiraid']['kick_new_accounts_days']}j**")
+    await _confirm(ctx, f"Anti-raid — kick comptes créés il y a moins de **`{CONFIG['antiraid']['kick_new_accounts_days']}j`**")
 
 
 # ---------- Anti-liens ----------
 @cmd_config.group(name="antilinks", invoke_without_command=True)
 async def cfg_antilinks(ctx, state: str = None):
     if state is None:
-        return await ctx.send(f"État: {CONFIG['antilinks']}")
+        c = CONFIG["antilinks"]
+        return await _info(
+            ctx,
+            "🔗  Anti-liens",
+            f"{_state_badge(c['enabled'])}\n"
+            f"› Invitations Discord : `{'🚫 bloquées' if c['block_invites'] else '✅ autorisées'}`\n"
+            f"› Tous les liens : `{'🚫 bloqués' if c['block_all_links'] else '✅ autorisés'}`\n"
+            f"› Domaines whitelistés : `{len(c['whitelist_domains'])}`",
+        )
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antilinks"]["enabled"] = b
-    await _confirm(ctx, f"Anti-liens **{'activé' if b else 'désactivé'}**.")
+    await _confirm(ctx, f"Anti-liens {_state_badge(b)}")
 
 
 @cfg_antilinks.command(name="invites")
 async def cfg_antilinks_invites(ctx, state: str):
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antilinks"]["block_invites"] = b
-    await _confirm(ctx, f"Blocage invitations Discord: **{'ON' if b else 'OFF'}**")
+    await _confirm(ctx, f"Blocage invitations Discord : {_state_badge(b)}")
 
 
 @cfg_antilinks.command(name="alllinks")
 async def cfg_antilinks_alllinks(ctx, state: str):
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antilinks"]["block_all_links"] = b
-    await _confirm(ctx, f"Blocage de tous les liens: **{'ON' if b else 'OFF'}**")
+    await _confirm(ctx, f"Blocage de tous les liens : {_state_badge(b)}")
+
+
+async def _show_whitelist(ctx):
+    wl = CONFIG["antilinks"]["whitelist_domains"]
+    embed = discord.Embed(
+        title="🔗  Domaines whitelistés",
+        color=discord.Colour.from_rgb(52, 152, 219),
+        description=(
+            "\n".join(f"› `{d}`" for d in wl) if wl else "*Aucun domaine whitelisté.*"
+        ),
+    )
+    embed.set_footer(text=f"Total : {len(wl)} domaines")
+    await ctx.send(embed=embed)
 
 
 @cfg_antilinks.group(name="whitelist", invoke_without_command=True)
 async def cfg_antilinks_whitelist(ctx):
-    wl = CONFIG["antilinks"]["whitelist_domains"]
-    await ctx.send(f"Whitelist ({len(wl)}): {', '.join(wl) if wl else '*vide*'}")
+    await _show_whitelist(ctx)
 
 
 @cfg_antilinks_whitelist.command(name="add")
@@ -1043,9 +1103,9 @@ async def cfg_whitelist_add(ctx, domain: str):
     domain = domain.lower().strip()
     if domain not in CONFIG["antilinks"]["whitelist_domains"]:
         CONFIG["antilinks"]["whitelist_domains"].append(domain)
-        await _confirm(ctx, f"Domaine **{domain}** ajouté à la whitelist.")
+        await _confirm(ctx, f"Domaine **`{domain}`** ajouté à la whitelist.")
     else:
-        await ctx.send("Déjà dans la whitelist.")
+        await _error(ctx, f"Le domaine **`{domain}`** est déjà dans la whitelist.")
 
 
 @cfg_antilinks_whitelist.command(name="remove")
@@ -1053,74 +1113,83 @@ async def cfg_whitelist_remove(ctx, domain: str):
     domain = domain.lower().strip()
     if domain in CONFIG["antilinks"]["whitelist_domains"]:
         CONFIG["antilinks"]["whitelist_domains"].remove(domain)
-        await _confirm(ctx, f"Domaine **{domain}** retiré de la whitelist.")
+        await _confirm(ctx, f"Domaine **`{domain}`** retiré de la whitelist.")
     else:
-        await ctx.send("Ce domaine n'est pas dans la whitelist.")
+        await _error(ctx, f"Le domaine **`{domain}`** n'est pas dans la whitelist.")
 
 
 @cfg_antilinks_whitelist.command(name="list")
 async def cfg_whitelist_list(ctx):
-    wl = CONFIG["antilinks"]["whitelist_domains"]
-    await ctx.send(f"Whitelist ({len(wl)}): {', '.join(wl) if wl else '*vide*'}")
+    await _show_whitelist(ctx)
 
 
 # ---------- Anti-mentions ----------
 @cmd_config.group(name="antimentions", invoke_without_command=True)
 async def cfg_antimentions(ctx, state: str = None):
     if state is None:
-        return await ctx.send(f"État: {CONFIG['antimentions']}")
+        c = CONFIG["antimentions"]
+        return await _info(
+            ctx,
+            "📢  Anti-mentions",
+            f"{_state_badge(c['enabled'])}\n"
+            f"› Mentions max par message : `{c['max_mentions']}`\n"
+            f"› @everyone / @here : `{'🚫 bloqués' if c['block_everyone_here'] else '✅ autorisés'}`",
+        )
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antimentions"]["enabled"] = b
-    await _confirm(ctx, f"Anti-mentions **{'activé' if b else 'désactivé'}**.")
+    await _confirm(ctx, f"Anti-mentions {_state_badge(b)}")
 
 
 @cfg_antimentions.command(name="max")
 async def cfg_antimentions_max(ctx, n: int):
     CONFIG["antimentions"]["max_mentions"] = max(2, n)
-    await _confirm(ctx, f"Anti-mentions: max = **{CONFIG['antimentions']['max_mentions']}**")
+    await _confirm(ctx, f"Anti-mentions — max par message : **`{CONFIG['antimentions']['max_mentions']}`**")
 
 
 @cfg_antimentions.command(name="everyone")
 async def cfg_antimentions_everyone(ctx, state: str):
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["antimentions"]["block_everyone_here"] = b
-    await _confirm(ctx, f"Blocage @everyone/@here: **{'ON' if b else 'OFF'}**")
+    await _confirm(ctx, f"Blocage @everyone / @here : {_state_badge(b)}")
 
 
 # ---------- Badwords ----------
 @cmd_config.group(name="badwords", invoke_without_command=True)
 async def cfg_badwords(ctx, state: str = None):
     if state is None:
-        return await ctx.send(
-            f"État: {'ON' if CONFIG['badwords']['enabled'] else 'OFF'} — "
-            f"{len(CONFIG['badwords']['words'])} mots filtrés"
+        c = CONFIG["badwords"]
+        return await _info(
+            ctx,
+            "🤬  Badwords",
+            f"{_state_badge(c['enabled'])}\n"
+            f"› Mots filtrés : `{len(c['words'])}`",
         )
     b = _parse_bool(state)
     if b is None:
-        return await ctx.send("Utilise `on` ou `off`.")
+        return await _error(ctx, "Valeur invalide. Utilise `on` ou `off`.")
     CONFIG["badwords"]["enabled"] = b
-    await _confirm(ctx, f"Badwords **{'activé' if b else 'désactivé'}**.")
+    await _confirm(ctx, f"Badwords {_state_badge(b)}")
 
 
 @cfg_badwords.command(name="add")
 async def cfg_badwords_add(ctx, *, word: str):
     word = word.lower().strip()
     if not word:
-        return await ctx.send("Mot vide.")
+        return await _error(ctx, "Le mot est vide.")
+    # Supprime le message pour ne pas laisser le mot visible
+    try:
+        await ctx.message.delete()
+    except discord.HTTPException:
+        pass
     if word not in CONFIG["badwords"]["words"]:
         CONFIG["badwords"]["words"].append(word)
-        # Supprime le message pour ne pas laisser le mot visible
-        try:
-            await ctx.message.delete()
-        except discord.HTTPException:
-            pass
-        await _confirm(ctx, f"Mot ajouté (total: **{len(CONFIG['badwords']['words'])}**).")
+        await _confirm(ctx, f"Mot ajouté à la liste (total : **`{len(CONFIG['badwords']['words'])}`**).")
     else:
-        await ctx.send("Déjà dans la liste.")
+        await _error(ctx, "Ce mot est déjà dans la liste.")
 
 
 @cfg_badwords.command(name="remove")
@@ -1128,67 +1197,88 @@ async def cfg_badwords_remove(ctx, *, word: str):
     word = word.lower().strip()
     if word in CONFIG["badwords"]["words"]:
         CONFIG["badwords"]["words"].remove(word)
-        await _confirm(ctx, f"Mot retiré (reste: **{len(CONFIG['badwords']['words'])}**).")
+        await _confirm(ctx, f"Mot retiré (reste : **`{len(CONFIG['badwords']['words'])}`**).")
     else:
-        await ctx.send("Ce mot n'est pas dans la liste.")
+        await _error(ctx, "Ce mot n'est pas dans la liste.")
 
 
 @cfg_badwords.command(name="list")
 async def cfg_badwords_list(ctx):
     words = CONFIG["badwords"]["words"]
     if not words:
-        return await ctx.send("*Liste vide.*")
-    # Envoi en DM pour éviter d'afficher publiquement
+        return await _info(ctx, "🤬  Badwords", "*La liste est vide.*")
     try:
-        await ctx.author.send(
-            f"Badwords ({len(words)}):\n```\n" + ", ".join(words) + "\n```"
+        embed = discord.Embed(
+            title="🤬  Liste des badwords",
+            color=discord.Colour.from_rgb(231, 76, 60),
+            description="```\n" + ", ".join(words) + "\n```",
         )
-        await ctx.send("Liste envoyée en message privé.")
+        embed.set_footer(text=f"Total : {len(words)} mots")
+        await ctx.author.send(embed=embed)
+        await _info(ctx, "📬  Envoyé", "La liste t'a été envoyée en message privé.")
     except discord.Forbidden:
-        await ctx.send(f"Nombre de mots filtrés: **{len(words)}** (DM fermés, impossible d'envoyer la liste)")
+        await _error(
+            ctx,
+            f"Impossible d'envoyer la liste en DM (messages privés fermés).\n"
+            f"Nombre de mots filtrés : **`{len(words)}`**",
+        )
 
 
 @cfg_badwords.command(name="clear")
 async def cfg_badwords_clear(ctx):
+    n = len(CONFIG["badwords"]["words"])
     CONFIG["badwords"]["words"] = []
-    await _confirm(ctx, "Liste des badwords vidée.")
+    await _confirm(ctx, f"Liste des badwords vidée (**{n}** mots supprimés).")
 
 
 # ---------- Auto-mod escalade ----------
 @cmd_config.group(name="automod", invoke_without_command=True)
 async def cfg_automod(ctx):
     a = CONFIG["automod"]
-    await ctx.send(
-        f"Escalade: mute@{a['warn_threshold_mute']} / "
-        f"kick@{a['warn_threshold_kick']} / ban@{a['warn_threshold_ban']}"
+    await _info(
+        ctx,
+        "⚖️  Auto-mod — escalade des warns",
+        f"› Mute automatique à : **`{a['warn_threshold_mute']}`** warns\n"
+        f"› Kick automatique à : **`{a['warn_threshold_kick']}`** warns\n"
+        f"› Ban automatique à : **`{a['warn_threshold_ban']}`** warns",
     )
 
 
 @cfg_automod.command(name="mute")
 async def cfg_automod_mute(ctx, n: int):
     CONFIG["automod"]["warn_threshold_mute"] = max(1, n)
-    await _confirm(ctx, f"Auto-mute à **{n}** warns.")
+    await _confirm(ctx, f"Auto-mute déclenché à **`{n}`** warns.")
 
 
 @cfg_automod.command(name="kick")
 async def cfg_automod_kick(ctx, n: int):
     CONFIG["automod"]["warn_threshold_kick"] = max(1, n)
-    await _confirm(ctx, f"Auto-kick à **{n}** warns.")
+    await _confirm(ctx, f"Auto-kick déclenché à **`{n}`** warns.")
 
 
 @cfg_automod.command(name="ban")
 async def cfg_automod_ban(ctx, n: int):
     CONFIG["automod"]["warn_threshold_ban"] = max(1, n)
-    await _confirm(ctx, f"Auto-ban à **{n}** warns.")
+    await _confirm(ctx, f"Auto-ban déclenché à **`{n}`** warns.")
 
 
 # ---------- Rôles immunisés ----------
+async def _show_immune(ctx):
+    roles = CONFIG.get("immune_role_names", [])
+    embed = discord.Embed(
+        title="🛡️  Rôles immunisés",
+        color=discord.Colour.from_rgb(52, 152, 219),
+        description=(
+            "\n".join(f"› `{r}`" for r in roles) if roles else "*Aucun rôle immunisé.*"
+        ),
+    )
+    embed.set_footer(text=f"Total : {len(roles)} rôle(s)")
+    await ctx.send(embed=embed)
+
+
 @cmd_config.group(name="immune", invoke_without_command=True)
 async def cfg_immune(ctx):
-    roles = CONFIG.get("immune_role_names", [])
-    await ctx.send(
-        f"Rôles immunisés ({len(roles)}): {', '.join(roles) if roles else '*aucun*'}"
-    )
+    await _show_immune(ctx)
 
 
 @cfg_immune.command(name="add")
@@ -1197,9 +1287,9 @@ async def cfg_immune_add(ctx, *, role_name: str):
     CONFIG.setdefault("immune_role_names", [])
     if role_name not in CONFIG["immune_role_names"]:
         CONFIG["immune_role_names"].append(role_name)
-        await _confirm(ctx, f"Rôle **{role_name}** ajouté aux immunisés.")
+        await _confirm(ctx, f"Rôle **`{role_name}`** ajouté aux immunisés.")
     else:
-        await ctx.send("Ce rôle est déjà immunisé.")
+        await _error(ctx, f"Le rôle **`{role_name}`** est déjà immunisé.")
 
 
 @cfg_immune.command(name="remove")
@@ -1207,17 +1297,14 @@ async def cfg_immune_remove(ctx, *, role_name: str):
     role_name = role_name.strip()
     if role_name in CONFIG.get("immune_role_names", []):
         CONFIG["immune_role_names"].remove(role_name)
-        await _confirm(ctx, f"Rôle **{role_name}** retiré des immunisés.")
+        await _confirm(ctx, f"Rôle **`{role_name}`** retiré des immunisés.")
     else:
-        await ctx.send("Ce rôle n'est pas immunisé.")
+        await _error(ctx, f"Le rôle **`{role_name}`** n'est pas immunisé.")
 
 
 @cfg_immune.command(name="list")
 async def cfg_immune_list(ctx):
-    roles = CONFIG.get("immune_role_names", [])
-    await ctx.send(
-        f"Rôles immunisés ({len(roles)}): {', '.join(roles) if roles else '*aucun*'}"
-    )
+    await _show_immune(ctx)
 
 
 # ---------- Reset ----------
